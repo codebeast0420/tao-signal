@@ -1,0 +1,31 @@
+{
+  "name": "proxy",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/post-quantum": "^0.8.1",
+    "@polkadot/api": "^17.0.2",
+    "@polkadot/extension-dapp": "^0.64.1",
+    "@polkadot/util-crypto": "^14.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.98.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-node-polyfills": "^0.28.0"
+  }
+}
