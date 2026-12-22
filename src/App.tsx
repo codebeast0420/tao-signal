@@ -27,6 +27,7 @@ import {
   connectInjectedWallet,
   isSs58Address,
   listWalletSources,
+  serverAccount,
   shortAddress,
 } from './wallet'
 
@@ -49,6 +50,22 @@ export default function App() {
   const [showWalletModal, setShowWalletModal] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [walletError, setWalletError] = useState('')
+
+  // No wallet chosen yet: connect the server's key (the gateway key) by default.
+  useEffect(() => {
+    if (proxyAddress) return
+    let live = true
+    void serverAccount().then((server) => {
+      if (live && server) {
+        setProxyAddress(server.address)
+        saveSessionAddress(server.address)
+      }
+    })
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const [proxiedAddress, setProxiedAddress] = useState('')
   const [hotkey, setHotkey] = useState('')
@@ -359,6 +376,9 @@ export default function App() {
                 <button className="ghost-btn" type="button" onClick={disconnect}>
                   Disconnect
                 </button>
+                <a className="ghost-btn" href="/logout">
+                  Sign out
+                </a>
               </div>
             ) : (
               <button className="primary-btn header-action" type="button" onClick={handleConnectClick} disabled={connecting}>
