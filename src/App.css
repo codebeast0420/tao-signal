@@ -88,6 +88,15 @@
   white-space: nowrap;
 }
 
+.wallet-balance {
+  min-width: 0;
+  color: var(--gold);
+}
+
+.ghost-btn {
+  white-space: nowrap;
+}
+
 .ghost-btn:hover,
 .account-btn:hover {
   border-color: var(--gold);

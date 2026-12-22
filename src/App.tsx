@@ -4,6 +4,7 @@ import {
   connectApi,
   executeTrade,
   getAlphaPriceRao,
+  getFreeBalanceRao,
   limitPriceFromSlippage,
   pickHotkeyForTrade,
 } from './chain'
@@ -83,6 +84,26 @@ export default function App() {
   const [signals, setSignals] = useState<Signal[]>(loadSignals)
 
   const walletSources = useMemo(() => listWalletSources(), [])
+  const [balanceRao, setBalanceRao] = useState<bigint | null>(null)
+
+  // The proxy wallet's free TAO (it pays the fees), refreshed every 15 s and after each trade.
+  useEffect(() => {
+    setBalanceRao(null)
+    if (!proxyAddress) return
+    let live = true
+    const load = () =>
+      getFreeBalanceRao(network, proxyAddress)
+        .then((value) => {
+          if (live) setBalanceRao(value)
+        })
+        .catch(() => {})
+    void load()
+    const timer = window.setInterval(load, 15_000)
+    return () => {
+      live = false
+      window.clearInterval(timer)
+    }
+  }, [network, proxyAddress, busy])
   const visibleSignals = signals.filter((signal) => signal.proxyAddress === proxyAddress)
 
   useEffect(() => {
@@ -373,12 +394,15 @@ export default function App() {
                 <div className="wallet-chip" title={proxyAddress}>
                   {shortAddress(proxyAddress)}
                 </div>
+                <div className="wallet-chip wallet-balance" title="Free TAO of the proxy wallet (it pays the transaction fees)">
+                  {balanceRao == null ? '… τ' : `${Number(formatUnits(balanceRao)).toLocaleString('en-US', { maximumFractionDigits: 4 })} τ`}
+                </div>
                 <button className="ghost-btn" type="button" onClick={disconnect}>
                   Disconnect
                 </button>
-                <a className="ghost-btn" href="/logout">
+                <button className="ghost-btn" type="button" onClick={() => window.location.assign('/logout')}>
                   Sign out
-                </a>
+                </button>
               </div>
             ) : (
               <button className="primary-btn header-action" type="button" onClick={handleConnectClick} disabled={connecting}>

@@ -540,6 +540,13 @@ async function submitShieldedTrade(
   })
 }
 
+/** Free (spendable) TAO of an account, in rao. */
+export async function getFreeBalanceRao(network: NetworkId, address: string): Promise<bigint> {
+  const chain = await connectApi(network)
+  const account = (await chain.query.system.account(address)) as unknown as { data: { free: { toString(): string } } }
+  return BigInt(account.data.free.toString())
+}
+
 export async function executeTrade(
   network: NetworkId,
   trade: {
