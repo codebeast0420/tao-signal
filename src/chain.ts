@@ -157,24 +157,46 @@ export function limitPriceFromSlippage(spotRao: bigint, side: Side, slippagePerc
   return limit
 }
 
+/** Alpha the coldkey holds on a subnet, per hotkey, minus anything locked (e.g. long/short collateral); largest first. */
+export async function getAlphaHoldings(
+  network: NetworkId,
+  coldkey: string,
+  netuid: number,
+): Promise<{ hotkey: string; availableRao: bigint }[]> {
+  const chain = await connectApi(network)
+  const rows = (await chain.call.stakeInfoRuntimeApi.getStakeInfoForColdkey(coldkey)).toJSON() as
+    | { hotkey: string; netuid: number; stake: number | string; locked?: number | string }[]
+    | null
+  return (rows ?? [])
+    .filter((row) => Number(row.netuid) === netuid)
+    .map((row) => {
+      const stake = asBigInt(String(row.stake ?? 0))
+      const locked = asBigInt(String(row.locked ?? 0))
+      return { hotkey: normalizeAddress(String(row.hotkey)), availableRao: stake > locked ? stake - locked : 0n }
+    })
+    .filter((row) => row.availableRao > 0n)
+    .sort((left, right) => (right.availableRao > left.availableRao ? 1 : right.availableRao < left.availableRao ? -1 : 0))
+}
+
 export async function pickHotkeyForTrade(input: {
   network: NetworkId
   netuid: number
   side: Side
   proxiedAddress: string
-}): Promise<{ hotkey: string; validators: SubnetValidator[] }> {
+}): Promise<{ hotkey: string; validators: SubnetValidator[]; heldRao?: bigint; heldOnHotkeys?: number }> {
   const validators = await getSubnetValidators(input.network, input.netuid)
 
-  if (input.side === 'sell' && isSs58Address(input.proxiedAddress)) {
-    const chain = await connectApi(input.network)
-    const staked = (await chain.query.subtensorModule.stakingHotkeys(input.proxiedAddress)).toJSON() as
-      | string[]
-      | null
-    const owned = new Set((staked ?? []).map((hotkey) => normalizeAddress(String(hotkey))))
-    const match = validators.find((validator) => owned.has(validator.hotkey))
-    if (match) {
-      return { hotkey: match.hotkey, validators }
+  if (input.side === 'sell' && isSs58Address(input.proxiedAddress.trim())) {
+    const holdings = await getAlphaHoldings(input.network, input.proxiedAddress.trim(), input.netuid)
+    if (holdings.length > 0) {
+      const top = holdings[0]
+      // The wallet's alpha can sit on a hotkey that is not a permitted validator: keep it selectable.
+      const list = validators.some((validator) => validator.hotkey === top.hotkey)
+        ? validators
+        : [{ uid: -1, hotkey: top.hotkey, stake: formatUnits(top.availableRao) }, ...validators]
+      return { hotkey: top.hotkey, validators: list, heldRao: top.availableRao, heldOnHotkeys: holdings.length }
     }
+    return { hotkey: validators[0].hotkey, validators, heldRao: 0n, heldOnHotkeys: 0 }
   }
 
   return { hotkey: validators[0].hotkey, validators }

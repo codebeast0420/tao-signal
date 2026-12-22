@@ -148,6 +148,18 @@ export default function App() {
           setValidators(result.validators)
           setHotkey(result.hotkey)
           const selected = result.validators.find((validator) => validator.hotkey === result.hotkey)
+          if (result.heldRao !== undefined) {
+            // Sell with a wallet entered: fill the amount with all the alpha it holds on this subnet.
+            setAmount(result.heldRao > 0n ? formatUnits(result.heldRao) : '')
+            setHotkeyStatus(
+              result.heldRao > 0n
+                ? `Wallet holds ${formatUnits(result.heldRao)} alpha on SN${subnet} with ${shortAddress(result.hotkey)}${
+                    (result.heldOnHotkeys ?? 0) > 1 ? ` (largest of ${result.heldOnHotkeys} hotkeys)` : ''
+                  } · amount auto-filled`
+                : `Wallet holds no alpha on SN${subnet}.`,
+            )
+            return
+          }
           setHotkeyStatus(
             selected
               ? `Auto-filled UID ${selected.uid} · ${selected.stake} alpha on SN${subnet}`
@@ -494,7 +506,7 @@ export default function App() {
                 ) : (
                   validators.map((validator) => (
                     <option key={validator.hotkey} value={validator.hotkey}>
-                      UID {validator.uid} · {shortAddress(validator.hotkey)} · {validator.stake} alpha
+                      {validator.uid >= 0 ? `UID ${validator.uid}` : 'Held'} · {shortAddress(validator.hotkey)} · {validator.stake} alpha
                     </option>
                   ))
                 )}
